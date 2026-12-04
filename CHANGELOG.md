@@ -6,13 +6,15 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 ### Changed
+- Mission control detection on macOS 27 Golden Gate only counts unnamed type 3 spaces, ignoring the named system spaces macOS keeps (`menubar-` and `window-manager-` for each display it connects, `com.apple.loginUI` at the lock screen); taking them for mission control made every space create, move and focus fail with "mission-control is active" after a wake, lock or dock [#2851](https://github.com/asmvik/yabai/issues/2851)
+- Scripting-addition can move spaces on macOS 27 Apple Silicon (`space --display`, `--move`, `--swap`) through the Dock's WindowManager handler, ported from AhsanFazal's fork (approach by LCS-Dev-Ergos); `--load-sa` requires it again [#2802](https://github.com/asmvik/yabai/issues/2802)
 - With SIP enabled, triggering `space --focus` in quick succession could result in black desktop for several seconds [#2823](https://github.com/asmvik/yabai/issues/2823)
 - Fixed minor leak when using scratchpad assignment through window rules.
 - Fixed some missing calls to CFRelease causing minor leaks under specific conditions.
 - Fixed synthesized window focus event [#2816](https://github.com/asmvik/yabai/issues/2816) [#1355](https://github.com/asmvik/yabai/issues/1355)
 - Fixed mission control detection for macOS 27 Golden Gate [#2851](https://github.com/asmvik/yabai/issues/2851)
 - Apply macOS Tahoe compatibility fixes to macOS 27 Golden Gate
-- Update scripting-addition for macOS 27 Apple Silicon arm64e (space focus, create, destroy and animation removal; moving spaces is not yet supported) [#2802](https://github.com/asmvik/yabai/issues/2802)
+- Update scripting-addition for macOS 27 Apple Silicon arm64e (space focus, create, destroy, move and animation removal) [#2802](https://github.com/asmvik/yabai/issues/2802)
 - Fixed scripting-addition *add_space* pattern for macOS 26.6 Apple Silicon arm64 [#2799](https://github.com/asmvik/yabai/issues/2799)
 - Fixed minor memory leak on space destruction, and added a few missing null checks to SkyLight API calls [#2791](https://github.com/asmvik/yabai/issues/2791)
 

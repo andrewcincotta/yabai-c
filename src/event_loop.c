@@ -967,6 +967,21 @@ static EVENT_HANDLER(SLS_WINDOW_DESTROYED)
     EVENT_HANDLER_WINDOW_DESTROYED(window, 0);
 }
 
+//
+// NOTE: Mission Control's own type 3 space is unnamed. The type 3 system spaces macOS
+// creates and keeps are named: menubar-<display uuid> and window-manager-<display uuid>
+// for every display it connects or reconnects (wake, unlock after display sleep, docking),
+// com.apple.loginUI at the lock screen, NotificationCenter, and others. Taking one of
+// those for Mission Control leaves it "active" for good, since the space is never
+// destroyed, and every space create, move and focus then fails with "mission-control
+// is active" until Mission Control is opened and closed.
+//
+
+static bool mission_control_is_system_space(CFStringRef name)
+{
+    return name && CFStringGetLength(name) > 0;
+}
+
 static EVENT_HANDLER(SLS_SPACE_CREATED)
 {
     uint64_t sid = (uint64_t)(intptr_t) context;
@@ -978,7 +993,17 @@ static EVENT_HANDLER(SLS_SPACE_CREATED)
         event_signal_push(SIGNAL_SPACE_CREATED, context);
     } else if (type == 3) {
         if (workspace_is_macos_goldengate()) {
-            debug("%s: MISSION_CONTROL_ENTER %lld\n", __FUNCTION__, sid);
+            CFStringRef name_ref = SLSSpaceCopyName(g_connection, sid);
+            char *name = name_ref ? ts_cfstring_copy(name_ref) : NULL;
+            bool is_system_space = mission_control_is_system_space(name_ref);
+            if (name_ref) CFRelease(name_ref);
+
+            if (is_system_space) {
+                debug("%s: ignoring system space %lld (%s)\n", __FUNCTION__, sid, name);
+                return;
+            }
+
+            debug("%s: MISSION_CONTROL_ENTER %lld (%s)\n", __FUNCTION__, sid, name ? name : "unnamed");
             g_mission_control_sid = sid;
             event_loop_post(&g_event_loop, MISSION_CONTROL_SHOW_ALL_WINDOWS, NULL, 0);
         }

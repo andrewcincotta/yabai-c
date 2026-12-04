@@ -281,7 +281,14 @@ static int scripting_addition_perform_validation(void)
     if (string_equals(version, OSAX_VERSION)) {
         NSOperatingSystemVersion os_version = [[NSProcessInfo processInfo] operatingSystemVersion];
         uint32_t required_attrib = OSAX_ATTRIB_ALL & ~OSAX_ATTRIB_SET_WINDOW;
-        if (os_version.majorVersion == 27) required_attrib &= ~(OSAX_ATTRIB_DPPM | OSAX_ATTRIB_MOV_SPACE);
+
+        //
+        // NOTE: macOS 27 removed DPDesktopPictureManager; the macOS 27 move_space handler covers its
+        // part of a space move. Moving spaces is still required, so a payload that can't move them
+        // fails here instead of letting space --display, --move and --swap silently do nothing.
+        //
+
+        if (os_version.majorVersion == 27) required_attrib &= ~OSAX_ATTRIB_DPPM;
 
         if ((attrib & required_attrib) == required_attrib) {
             notify("scripting-addition", "payload v%s", version);
