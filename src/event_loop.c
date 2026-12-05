@@ -968,18 +968,22 @@ static EVENT_HANDLER(SLS_WINDOW_DESTROYED)
 }
 
 //
-// NOTE: Mission Control's own type 3 space is unnamed. The type 3 system spaces macOS
-// creates and keeps are named: menubar-<display uuid> and window-manager-<display uuid>
-// for every display it connects or reconnects (wake, unlock after display sleep, docking),
-// com.apple.loginUI at the lock screen, NotificationCenter, and others. Taking one of
-// those for Mission Control leaves it "active" for good, since the space is never
-// destroyed, and every space create, move and focus then fails with "mission-control
-// is active" until Mission Control is opened and closed.
+// NOTE: On macOS 27 only the type 3 space named SpacesBarWindowController is Mission
+// Control's (#2856). Every other type 3 space must be ignored. Those spaces are often
+// never destroyed, so taking one for Mission Control leaves it "active" for good, and
+// every space create, move and focus fails with "mission-control is active" until
+// yabai restarts. They include:
+//  - the unnamed space SketchyBar creates for its sticky windows every time it starts
+//    (other programs that call SLSSpaceCreate do the same);
+//  - the space a restarted Dock creates and keeps;
+//  - named system spaces: menubar-<display uuid> and window-manager-<display uuid> for
+//    every display macOS connects or reconnects, com.apple.loginUI at the lock screen,
+//    NotificationCenter, and others.
 //
 
-static bool mission_control_is_system_space(CFStringRef name)
+static bool mission_control_is_spaces_bar(CFStringRef name)
 {
-    return name && CFStringGetLength(name) > 0;
+    return name && CFEqual(name, CFSTR("SpacesBarWindowController"));
 }
 
 static EVENT_HANDLER(SLS_SPACE_CREATED)
@@ -994,16 +998,17 @@ static EVENT_HANDLER(SLS_SPACE_CREATED)
     } else if (type == 3) {
         if (workspace_is_macos_goldengate()) {
             CFStringRef name_ref = SLSSpaceCopyName(g_connection, sid);
-            char *name = name_ref ? ts_cfstring_copy(name_ref) : NULL;
-            bool is_system_space = mission_control_is_system_space(name_ref);
-            if (name_ref) CFRelease(name_ref);
+            bool is_mission_control = mission_control_is_spaces_bar(name_ref);
 
-            if (is_system_space) {
-                debug("%s: ignoring system space %lld (%s)\n", __FUNCTION__, sid, name);
-                return;
+            if (!is_mission_control && g_verbose) {
+                char *name = name_ref ? ts_cfstring_copy(name_ref) : NULL;
+                debug("%s: ignoring type 3 space %lld (%s)\n", __FUNCTION__, sid, name ? name : "unnamed");
             }
 
-            debug("%s: MISSION_CONTROL_ENTER %lld (%s)\n", __FUNCTION__, sid, name ? name : "unnamed");
+            if (name_ref) CFRelease(name_ref);
+            if (!is_mission_control) return;
+
+            debug("%s: MISSION_CONTROL_ENTER %lld\n", __FUNCTION__, sid);
             g_mission_control_sid = sid;
             event_loop_post(&g_event_loop, MISSION_CONTROL_SHOW_ALL_WINDOWS, NULL, 0);
         }

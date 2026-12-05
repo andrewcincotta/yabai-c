@@ -6,7 +6,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 ### Changed
-- Mission control detection on macOS 27 Golden Gate only counts unnamed type 3 spaces, ignoring the named system spaces macOS keeps (`menubar-` and `window-manager-` for each display it connects, `com.apple.loginUI` at the lock screen); taking them for mission control made every space create, move and focus fail with "mission-control is active" after a wake, lock or dock [#2851](https://github.com/asmvik/yabai/issues/2851)
+- Mission control detection on macOS 27 Golden Gate only counts the type 3 space named `SpacesBarWindowController`, as upstream does. Other type 3 spaces are ignored: SketchyBar's unnamed space, created every time it starts; the space a restarted Dock keeps; and the named system spaces (`menubar-` and `window-manager-` for each display macOS connects, `com.apple.loginUI` at the lock screen). Taking them for mission control made every space create, move and focus fail with "mission-control is active" until yabai restarted, after login, a wake or a bar restart [#2851](https://github.com/asmvik/yabai/issues/2851) [#2856](https://github.com/asmvik/yabai/issues/2856)
 - Scripting-addition can move spaces on macOS 27 Apple Silicon (`space --display`, `--move`, `--swap`) through the Dock's WindowManager handler, ported from AhsanFazal's fork (approach by LCS-Dev-Ergos); `--load-sa` requires it again [#2802](https://github.com/asmvik/yabai/issues/2802)
 - With SIP enabled, triggering `space --focus` in quick succession could result in black desktop for several seconds [#2823](https://github.com/asmvik/yabai/issues/2823)
 - Fixed minor leak when using scratchpad assignment through window rules.
